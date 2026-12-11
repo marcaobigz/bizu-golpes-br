@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { lerDominios } from './validar.mjs';
 import { campo, limparEndereco, dominioRegistrado } from './endereco.mjs';
+import { sentinela } from './sentinela.mjs';
 
 export { campo, limparEndereco, dominioRegistrado };
 
@@ -132,15 +133,36 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ler = (arquivo) => readFileSync(new URL('../' + arquivo, import.meta.url), 'utf8');
   const { issue } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   const dominio = limparEndereco(campo(issue.body, 'Endereço do site'));
+  const hoje = new Date();
+  const protegidos = lerDominios(ler('protegidos.txt'));
+  const registro = dominio ? await consultarRegistro(dominio) : null;
   const resultado = triar({
     corpo: issue.body,
     issueUrl: issue.html_url,
-    hoje: new Date(),
+    hoje,
     lista: dominiosDaLista(ler('lista.txt')),
-    protegidos: lerDominios(ler('protegidos.txt')),
+    protegidos,
     plataformas: lerDominios(ler('plataformas.txt')),
-    registro: dominio ? await consultarRegistro(dominio) : null,
+    registro,
   });
+
+  // Sentinela: só para denúncias que ainda precisam de decisão.
+  const decidido = ['protegido', 'já na lista', 'precisa de ajuste'].some((r) => resultado.rotulos.includes(r));
+  if (dominio && !decidido && process.env.GEMINI_API_KEY) {
+    const parecer = await sentinela({
+      dominio,
+      registro,
+      hoje,
+      tipo: campo(issue.body, 'Tipo de golpe'),
+      canal: campo(issue.body, 'Onde você recebeu o link?'),
+      relato: campo(issue.body, 'Como é o golpe?'),
+      protegidos,
+      chave: process.env.GEMINI_API_KEY,
+      modelo: process.env.GEMINI_MODEL || undefined,
+    });
+    resultado.comentario += '\n\n---\n\n' + parecer.texto;
+    if (parecer.rotulo) resultado.rotulos.push(parecer.rotulo);
+  }
   console.log(resultado.comentario);
   await github(`issues/${issue.number}/comments`, { body: resultado.comentario });
   if (resultado.rotulos.length > 0) await github(`issues/${issue.number}/labels`, { labels: resultado.rotulos });

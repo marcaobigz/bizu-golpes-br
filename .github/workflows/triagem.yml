@@ -15,7 +15,7 @@ jobs:
   triagem:
     if: startsWith(github.event.issue.title, '[golpe]')
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,3 +26,6 @@ jobs:
       - run: node scripts/triagem.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Sentinela (opcional): sem a chave, a triagem funciona sem o veredito da IA.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}

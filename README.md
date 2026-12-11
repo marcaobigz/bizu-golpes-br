@@ -22,7 +22,7 @@ Para ver se está funcionando, abra `golpe-teste.invalid`. É um endereço de te
 
 1. No Bizu, abra o site e clique em **Denunciar golpe** (no painel, seção Escudo). Ou abra uma issue com o modelo **[🚨 Denunciar site de golpe](../../issues/new/choose)**.
 2. Não precisa saber programar nem ter conta no GitHub. Confira o endereço e conte onde recebeu (SMS, WhatsApp, anúncio...).
-3. Um robô confere o endereço na hora e uma pessoa confere a prova. Confirmado, o site entra na lista.
+3. Um robô confere o endereço na hora, o Sentinela (uma IA) dá uma segunda opinião e uma pessoa confere a prova. Confirmado, o site entra na lista.
 
 > ⚠️ **Não entre no site para "testar"** e nunca digite seus dados nele. Se você já caiu no golpe, fale **agora** com o seu banco e registre um boletim de ocorrência.
 
@@ -44,6 +44,9 @@ Abra uma issue com o modelo **[✅ Site bloqueado por engano](../../issues/new/c
 | `protegidos.txt` | Sites que a lista nunca pode bloquear (bancos, governo...) |
 | `plataformas.txt` | Hospedagens em que só se bloqueia o subdomínio do golpe |
 | `scripts/validar.mjs` | Confere a lista; roda sozinho em todo pull request |
+| `scripts/triagem.mjs` | Robô que comenta em cada denúncia nova |
+| `scripts/sentinela.mjs` | Sentinela: segunda opinião de uma IA sobre a denúncia (só recomendação) |
+| `denuncias/` | Recebe denúncias do Bizu de quem não tem conta no GitHub |
 
 ## Licença
 
