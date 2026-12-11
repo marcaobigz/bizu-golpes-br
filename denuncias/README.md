@@ -35,7 +35,7 @@ Bizu ──POST /denuncia──▶ Worker (Cloudflare) ──token──▶ issu
    ```
    Depois é só fechar a issue de teste.
 
-O endereço do passo 3b vai no Bizu, em `SCAM_REPORT_ENDPOINT` (`src/main/shield/scam-list.ts`).
+O endereço do passo 3b vai no Bizu, em `SCAM_REPORT_ENDPOINT` (`src/main/shield/scam-list.ts`). Hoje ele é `https://bizu-denuncias.pressao-mundial-loggi.workers.dev/denuncia`.
 
 ## Arquivos
 
