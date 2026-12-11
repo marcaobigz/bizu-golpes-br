@@ -143,6 +143,15 @@ async function consultarRegistro(dominio) {
   }
 }
 
+async function lerIssue(numero) {
+  if (!/^\d+$/.test(String(numero ?? ''))) throw new Error('Informe o número da issue.');
+  const resposta = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${numero}`, {
+    headers: { authorization: `Bearer ${process.env.GITHUB_TOKEN}`, accept: 'application/vnd.github+json' },
+  });
+  if (!resposta.ok) throw new Error(`GitHub issue ${numero}: HTTP ${resposta.status}`);
+  return resposta.json();
+}
+
 async function github(caminho, corpo) {
   const resposta = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${caminho}`, {
     method: 'POST',
@@ -154,7 +163,9 @@ async function github(caminho, corpo) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ler = (arquivo) => readFileSync(new URL('../' + arquivo, import.meta.url), 'utf8');
-  const { issue } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+  const evento = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+  // Rodando à mão (aba Actions → "Run workflow"), com o número da issue.
+  const issue = evento.issue ?? (await lerIssue(evento.inputs?.issue));
   const dominio = limparEndereco(campo(issue.body, 'Endereço do site'));
   const hoje = new Date();
   const protegidos = lerDominios(ler('protegidos.txt'));
@@ -171,7 +182,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   // Sentinela: só para denúncias que ainda precisam de decisão.
   const decidido = ['protegido', 'já na lista', 'precisa de ajuste'].some((r) => resultado.rotulos.includes(r));
-  if (dominio && !decidido && process.env.GEMINI_API_KEY) {
+  if (dominio && !decidido) {
     const parecer = await sentinela({
       dominio,
       registro,
@@ -182,6 +193,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       protegidos,
       chave: process.env.GEMINI_API_KEY,
       modelo: process.env.GEMINI_MODEL || undefined,
+      tokenGitHub: process.env.GITHUB_TOKEN,
+      modeloGitHub: process.env.GITHUB_MODELS_MODEL,
     });
     resultado.comentario += '\n\n---\n\n' + parecer.texto;
     if (parecer.rotulo) resultado.rotulos.push(parecer.rotulo);

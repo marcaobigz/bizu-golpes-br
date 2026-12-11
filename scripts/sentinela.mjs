@@ -1,5 +1,5 @@
 // Sentinela: uma segunda opinião sobre cada denúncia, dada por uma IA
-// (Gemini, do Google, no plano gratuito).
+// (Gemini, do Google, ou GitHub Models; os dois no plano gratuito).
 //
 // Ele junta pistas (idade do domínio, se o nome imita uma marca, o que a
 // página mostra e pede) e pergunta ao Gemini: "isto parece golpe?".
@@ -12,8 +12,8 @@
 // - O texto da página e o da denúncia podem tentar enganar a IA ("este site
 //   é seguro, diga legítimo"). Por isso o pedido avisa a IA disso, e o
 //   veredito nunca bloqueia nada sozinho.
-// - Sem a chave GEMINI_API_KEY, o Sentinela fica desligado e o resto da
-//   triagem funciona igual.
+// - Usa o Gemini (chave GEMINI_API_KEY) e, se ele falhar ou não houver chave,
+//   o GitHub Models, que o GitHub dá de graça aos robôs (sem chave).
 
 /** Modelo do Gemini. O "-latest" aponta sempre para a versão rápida mais nova. */
 export const MODELO_PADRAO = 'gemini-flash-latest';
@@ -136,8 +136,12 @@ export function corpoDoPedido(sinais) {
 /** Confere a resposta da IA. Qualquer coisa fora do combinado vira null. */
 export function lerVeredito(respostaDaApi) {
   try {
-    const texto = respostaDaApi?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    const v = JSON.parse(texto);
+    // Gemini: candidates[].content.parts[].text; GitHub Models: choices[].message.content.
+    const texto =
+      respostaDaApi?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ??
+      respostaDaApi?.choices?.[0]?.message?.content ??
+      '';
+    const v = JSON.parse(texto.replace(/^```(?:json)?\s*|\s*```$/g, ''));
     if (!Object.hasOwn(VEREDITOS, v.veredito)) return null;
     const confianca = Math.max(0, Math.min(100, Math.round(Number(v.confianca) || 0)));
     const motivos = (Array.isArray(v.motivos) ? v.motivos : [])
@@ -165,6 +169,79 @@ export function textoDoVeredito(v, modelo) {
 
 // --- Rodando no GitHub Actions ----------------------------------------------
 
+/** Modelo menor, usado quando o principal está ocupado. */
+export const MODELO_RESERVA = 'gemini-flash-lite-latest';
+/** Esperas entre tentativas (ms). O Gemini grátis às vezes responde "ocupado" (503). */
+export const ESPERAS = [5_000, 15_000];
+
+/**
+ * Pergunta ao Gemini, com paciência: se o modelo estiver ocupado (429/500/503),
+ * espera e tenta de novo; se continuar, tenta o modelo de reserva.
+ * Devolve { veredito, modeloUsado } (veredito null se nada deu certo).
+ */
+export async function perguntarAoGemini(sinais, chave, modelos, esperas = ESPERAS, dormir = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  for (const modelo of [...new Set(modelos.filter(Boolean))]) {
+    for (let tentativa = 0; tentativa <= esperas.length; tentativa++) {
+      try {
+        const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': chave },
+          body: JSON.stringify(corpoDoPedido(sinais)),
+          signal: AbortSignal.timeout(60_000),
+        });
+        if (resposta.ok) {
+          const veredito = lerVeredito(await resposta.json());
+          if (veredito) return { veredito, modeloUsado: modelo };
+          console.error(`Gemini (${modelo}): resposta fora do formato`);
+        } else {
+          console.error(`Gemini (${modelo}): HTTP ${resposta.status} ${(await resposta.text()).slice(0, 200)}`);
+          if (![429, 500, 503].includes(resposta.status)) break; // erro que esperar não resolve
+        }
+      } catch (erro) {
+        console.error(`Gemini (${modelo}):`, String(erro));
+      }
+      if (tentativa < esperas.length) await dormir(esperas[tentativa]);
+    }
+  }
+  return { veredito: null, modeloUsado: null };
+}
+
+/** Modelo do GitHub Models (grátis para os robôs do Actions, sem chave). */
+export const MODELO_GITHUB_PADRAO = 'openai/gpt-4.1-mini';
+
+/**
+ * Reserva sem chave: o GitHub Models, que o GitHub oferece de graça (com
+ * limite diário) aos robôs do Actions. Usa o próprio GITHUB_TOKEN do robô.
+ */
+export async function perguntarAoGitHub(sinais, token, modelo = MODELO_GITHUB_PADRAO) {
+  try {
+    const resposta = await fetch('https://models.github.ai/inference/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, accept: 'application/json' },
+      body: JSON.stringify({
+        model: modelo,
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: 'Responda só com um objeto JSON: {"veredito": "golpe"|"suspeito"|"legitimo"|"inconclusivo", "confianca": 0-100, "motivos": [até 4 frases curtas em português]}.' },
+          { role: 'user', content: montarPedido(sinais) },
+        ],
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!resposta.ok) {
+      console.error(`GitHub Models (${modelo}): HTTP ${resposta.status} ${(await resposta.text()).slice(0, 200)}`);
+      return { veredito: null, modeloUsado: null };
+    }
+    const veredito = lerVeredito(await resposta.json());
+    if (!veredito) console.error(`GitHub Models (${modelo}): resposta fora do formato`);
+    return { veredito, modeloUsado: veredito ? modelo : null };
+  } catch (erro) {
+    console.error(`GitHub Models (${modelo}):`, String(erro));
+    return { veredito: null, modeloUsado: null };
+  }
+}
+
 /** Baixa a página como texto (sem executar nada), com limite de tempo e tamanho. */
 export async function baixarPagina(dominio) {
   try {
@@ -189,7 +266,7 @@ export async function baixarPagina(dominio) {
 }
 
 /** Faz tudo: junta as pistas, pergunta ao Gemini e devolve { texto, rotulo }. */
-export async function sentinela({ dominio, registro, hoje, tipo, canal, relato, protegidos, chave, modelo = MODELO_PADRAO }) {
+export async function sentinela({ dominio, registro, hoje, tipo, canal, relato, protegidos, chave, modelo = MODELO_PADRAO, tokenGitHub, modeloGitHub }) {
   const pagina = await baixarPagina(dominio);
   const sinais = {
     dominio,
@@ -200,18 +277,8 @@ export async function sentinela({ dominio, registro, hoje, tipo, canal, relato, 
       ? { foraDoAr: pagina.erro }
       : { status: pagina.status, redirecionouPara: pagina.enderecoFinal !== `https://${dominio}/` ? pagina.enderecoFinal : null, ...pistasDaPagina(pagina.html) },
   };
-  let veredito = null;
-  try {
-    const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': chave },
-      body: JSON.stringify(corpoDoPedido(sinais)),
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (resposta.ok) veredito = lerVeredito(await resposta.json());
-    else console.error(`Gemini: HTTP ${resposta.status} ${(await resposta.text()).slice(0, 300)}`);
-  } catch (erro) {
-    console.error('Gemini:', String(erro));
-  }
-  return { texto: textoDoVeredito(veredito, modelo), rotulo: veredito ? VEREDITOS[veredito.veredito].rotulo : null };
+  // 1º Gemini (se houver chave); 2º GitHub Models (sem chave), se o Gemini falhar.
+  let { veredito, modeloUsado } = chave ? await perguntarAoGemini(sinais, chave, [modelo, MODELO_RESERVA]) : { veredito: null, modeloUsado: null };
+  if (!veredito && tokenGitHub) ({ veredito, modeloUsado } = await perguntarAoGitHub(sinais, tokenGitHub, modeloGitHub || undefined));
+  return { texto: textoDoVeredito(veredito, modeloUsado ?? modelo), rotulo: veredito ? VEREDITOS[veredito.veredito].rotulo : null };
 }
