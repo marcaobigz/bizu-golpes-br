@@ -122,7 +122,8 @@ export function triar({ corpo, issueUrl, hoje, lista, protegidos, plataformas, r
 /**
  * Consulta a data de criação do domínio direto no servidor RDAP oficial da
  * terminação (.com, .br...), achado na lista pública da IANA. Antes usávamos
- * o rdap.org, que recusa pedidos vindos do GitHub Actions.
+ * o rdap.org (um intermediário), que não devolveu a data na primeira denúncia
+ * real; agora há menos uma peça no caminho e os erros aparecem no log.
  */
 async function consultarRegistro(dominio) {
   const nome = dominioRegistrado(dominio);
