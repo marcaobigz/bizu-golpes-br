@@ -1,11 +1,19 @@
 name: Triagem de denúncias
 
-# Quando alguém abre uma denúncia, o robô confere o endereço (sem abrir o
-# site), consulta a data de registro do domínio e comenta com as linhas
-# prontas para a lista. Leva poucos segundos por denúncia.
+# Quando alguém abre uma denúncia, o robô confere o endereço, consulta a data
+# de registro do domínio e comenta com as linhas prontas para a lista. Com a
+# chave GEMINI_API_KEY, o Sentinela lê a página como texto (sem rodar nada) e
+# dá uma segunda opinião. Leva menos de um minuto por denúncia.
 on:
   issues:
     types: [opened]
+  # Para rodar de novo numa denúncia (ex.: o Gemini estava ocupado):
+  # aba Actions → "Triagem de denúncias" → "Run workflow" → número da issue.
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Número da issue de denúncia
+        required: true
 
 permissions:
   contents: read
@@ -13,7 +21,7 @@ permissions:
 
 jobs:
   triagem:
-    if: startsWith(github.event.issue.title, '[golpe]')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[golpe]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

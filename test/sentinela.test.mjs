@@ -94,3 +94,38 @@ test('sentinela completo, com a página e o Gemini de mentira', async () => {
     globalThis.fetch = original;
   }
 });
+
+test('Gemini ocupado: espera, tenta de novo e usa o modelo reserva', async () => {
+  const { perguntarAoGemini } = await import('../scripts/sentinela.mjs');
+  const original = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).includes('/principal:')) return new Response('{"error":"ocupado"}', { status: 503 });
+    return Response.json({ candidates: [{ content: { parts: [{ text: '{"veredito":"inconclusivo","confianca":40,"motivos":["Poucas pistas"]}' }] } }] });
+  };
+  const esperas = [];
+  try {
+    const r = await perguntarAoGemini({}, 'k', ['principal', 'reserva'], [1, 2], async (ms) => esperas.push(ms));
+    assert.equal(r.modeloUsado, 'reserva');
+    assert.equal(r.veredito.veredito, 'inconclusivo');
+    assert.equal(urls.filter((u) => u.includes('/principal:')).length, 3);
+    assert.deepEqual(esperas, [1, 2]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('Gemini com chave errada (400/403) não fica tentando', async () => {
+  const { perguntarAoGemini } = await import('../scripts/sentinela.mjs');
+  const original = globalThis.fetch;
+  let chamadas = 0;
+  globalThis.fetch = async () => (chamadas++, new Response('{}', { status: 403 }));
+  try {
+    const r = await perguntarAoGemini({}, 'k', ['a', 'b'], [1, 2], async () => {});
+    assert.equal(r.veredito, null);
+    assert.equal(chamadas, 2); // uma por modelo
+  } finally {
+    globalThis.fetch = original;
+  }
+});

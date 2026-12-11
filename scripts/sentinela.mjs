@@ -165,6 +165,43 @@ export function textoDoVeredito(v, modelo) {
 
 // --- Rodando no GitHub Actions ----------------------------------------------
 
+/** Modelo menor, usado quando o principal está ocupado. */
+export const MODELO_RESERVA = 'gemini-flash-lite-latest';
+/** Esperas entre tentativas (ms). O Gemini grátis às vezes responde "ocupado" (503). */
+export const ESPERAS = [5_000, 15_000];
+
+/**
+ * Pergunta ao Gemini, com paciência: se o modelo estiver ocupado (429/500/503),
+ * espera e tenta de novo; se continuar, tenta o modelo de reserva.
+ * Devolve { veredito, modeloUsado } (veredito null se nada deu certo).
+ */
+export async function perguntarAoGemini(sinais, chave, modelos, esperas = ESPERAS, dormir = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  for (const modelo of [...new Set(modelos.filter(Boolean))]) {
+    for (let tentativa = 0; tentativa <= esperas.length; tentativa++) {
+      try {
+        const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': chave },
+          body: JSON.stringify(corpoDoPedido(sinais)),
+          signal: AbortSignal.timeout(60_000),
+        });
+        if (resposta.ok) {
+          const veredito = lerVeredito(await resposta.json());
+          if (veredito) return { veredito, modeloUsado: modelo };
+          console.error(`Gemini (${modelo}): resposta fora do formato`);
+        } else {
+          console.error(`Gemini (${modelo}): HTTP ${resposta.status} ${(await resposta.text()).slice(0, 200)}`);
+          if (![429, 500, 503].includes(resposta.status)) break; // erro que esperar não resolve
+        }
+      } catch (erro) {
+        console.error(`Gemini (${modelo}):`, String(erro));
+      }
+      if (tentativa < esperas.length) await dormir(esperas[tentativa]);
+    }
+  }
+  return { veredito: null, modeloUsado: null };
+}
+
 /** Baixa a página como texto (sem executar nada), com limite de tempo e tamanho. */
 export async function baixarPagina(dominio) {
   try {
@@ -200,18 +237,6 @@ export async function sentinela({ dominio, registro, hoje, tipo, canal, relato, 
       ? { foraDoAr: pagina.erro }
       : { status: pagina.status, redirecionouPara: pagina.enderecoFinal !== `https://${dominio}/` ? pagina.enderecoFinal : null, ...pistasDaPagina(pagina.html) },
   };
-  let veredito = null;
-  try {
-    const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': chave },
-      body: JSON.stringify(corpoDoPedido(sinais)),
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (resposta.ok) veredito = lerVeredito(await resposta.json());
-    else console.error(`Gemini: HTTP ${resposta.status} ${(await resposta.text()).slice(0, 300)}`);
-  } catch (erro) {
-    console.error('Gemini:', String(erro));
-  }
-  return { texto: textoDoVeredito(veredito, modelo), rotulo: veredito ? VEREDITOS[veredito.veredito].rotulo : null };
+  const { veredito, modeloUsado } = await perguntarAoGemini(sinais, chave, [modelo, MODELO_RESERVA]);
+  return { texto: textoDoVeredito(veredito, modeloUsado ?? modelo), rotulo: veredito ? VEREDITOS[veredito.veredito].rotulo : null };
 }
