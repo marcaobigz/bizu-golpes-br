@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { lerDominios } from './validar.mjs';
 import { campo, limparEndereco, dominioRegistrado } from './endereco.mjs';
+import { sentinela } from './sentinela.mjs';
 
 export { campo, limparEndereco, dominioRegistrado };
 
@@ -35,6 +36,17 @@ export function dataDeRegistro(rdap) {
   const evento = (rdap?.events ?? []).find((e) => e.eventAction === 'registration');
   const data = evento ? new Date(evento.eventDate) : null;
   return data && !Number.isNaN(data.getTime()) ? data : null;
+}
+
+/**
+ * Endereço do servidor RDAP de um domínio, pela lista da IANA
+ * (https://data.iana.org/rdap/dns.json). Ex.: "loja.com.br" -> "https://rdap.registro.br/".
+ */
+export function servidorRdap(bootstrap, dominio) {
+  const tld = dominio.split('.').at(-1);
+  const servico = (bootstrap?.services ?? []).find(([tlds]) => Array.isArray(tlds) && tlds.includes(tld));
+  const url = servico?.[1]?.find((u) => u.startsWith('https://')) ?? servico?.[1]?.[0];
+  return url ? (url.endsWith('/') ? url : url + '/') : null;
 }
 
 /** Os domínios que já estão na lista. */
@@ -107,14 +119,26 @@ export function triar({ corpo, issueUrl, hoje, lista, protegidos, plataformas, r
 
 // --- Rodando no GitHub Actions ----------------------------------------------
 
+/**
+ * Consulta a data de criação do domínio direto no servidor RDAP oficial da
+ * terminação (.com, .br...), achado na lista pública da IANA. Antes usávamos
+ * o rdap.org (um intermediário), que não devolveu a data na primeira denúncia
+ * real; agora há menos uma peça no caminho e os erros aparecem no log.
+ */
 async function consultarRegistro(dominio) {
+  const nome = dominioRegistrado(dominio);
   try {
-    const resposta = await fetch(`https://rdap.org/domain/${dominioRegistrado(dominio)}`, {
-      headers: { accept: 'application/rdap+json' },
+    const iana = await fetch('https://data.iana.org/rdap/dns.json', { signal: AbortSignal.timeout(15_000) });
+    const base = servidorRdap(await iana.json(), nome);
+    if (!base) return console.log(`RDAP: sem servidor para ${nome}`), null;
+    const resposta = await fetch(`${base}domain/${nome}`, {
+      headers: { accept: 'application/rdap+json', 'user-agent': 'bizu-golpes-br-triagem' },
       signal: AbortSignal.timeout(15_000),
     });
-    return resposta.ok ? dataDeRegistro(await resposta.json()) : null;
-  } catch {
+    if (!resposta.ok) return console.log(`RDAP ${base}: HTTP ${resposta.status}`), null;
+    return dataDeRegistro(await resposta.json());
+  } catch (erro) {
+    console.log('RDAP:', String(erro));
     return null;
   }
 }
@@ -132,15 +156,36 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ler = (arquivo) => readFileSync(new URL('../' + arquivo, import.meta.url), 'utf8');
   const { issue } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   const dominio = limparEndereco(campo(issue.body, 'Endereço do site'));
+  const hoje = new Date();
+  const protegidos = lerDominios(ler('protegidos.txt'));
+  const registro = dominio ? await consultarRegistro(dominio) : null;
   const resultado = triar({
     corpo: issue.body,
     issueUrl: issue.html_url,
-    hoje: new Date(),
+    hoje,
     lista: dominiosDaLista(ler('lista.txt')),
-    protegidos: lerDominios(ler('protegidos.txt')),
+    protegidos,
     plataformas: lerDominios(ler('plataformas.txt')),
-    registro: dominio ? await consultarRegistro(dominio) : null,
+    registro,
   });
+
+  // Sentinela: só para denúncias que ainda precisam de decisão.
+  const decidido = ['protegido', 'já na lista', 'precisa de ajuste'].some((r) => resultado.rotulos.includes(r));
+  if (dominio && !decidido && process.env.GEMINI_API_KEY) {
+    const parecer = await sentinela({
+      dominio,
+      registro,
+      hoje,
+      tipo: campo(issue.body, 'Tipo de golpe'),
+      canal: campo(issue.body, 'Onde você recebeu o link?'),
+      relato: campo(issue.body, 'Como é o golpe?'),
+      protegidos,
+      chave: process.env.GEMINI_API_KEY,
+      modelo: process.env.GEMINI_MODEL || undefined,
+    });
+    resultado.comentario += '\n\n---\n\n' + parecer.texto;
+    if (parecer.rotulo) resultado.rotulos.push(parecer.rotulo);
+  }
   console.log(resultado.comentario);
   await github(`issues/${issue.number}/comments`, { body: resultado.comentario });
   if (resultado.rotulos.length > 0) await github(`issues/${issue.number}/labels`, { labels: resultado.rotulos });
