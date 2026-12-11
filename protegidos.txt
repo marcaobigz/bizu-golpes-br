@@ -1,0 +1,39 @@
+# Sites que esta lista NUNCA pode bloquear (nem eles nem os subdomínios).
+# Servem de trava contra erro de digitação e contra denúncia falsa.
+# Um domínio por linha. Linhas com # são comentários.
+#
+# Para pedir um novo domínio aqui, abra uma issue explicando o motivo.
+
+# Governo e Banco Central
+gov.br
+bcb.gov.br
+# Bancos e carteiras
+bb.com.br
+caixa.gov.br
+itau.com.br
+bradesco.com.br
+santander.com.br
+nubank.com.br
+bancointer.com.br
+inter.co
+c6bank.com.br
+picpay.com
+mercadopago.com.br
+pagseguro.uol.com.br
+# Lojas e entregas
+mercadolivre.com.br
+amazon.com.br
+magazineluiza.com.br
+shopee.com.br
+americanas.com.br
+casasbahia.com.br
+correios.com.br
+# Grandes serviços
+google.com
+youtube.com
+whatsapp.com
+instagram.com
+facebook.com
+microsoft.com
+apple.com
+github.com

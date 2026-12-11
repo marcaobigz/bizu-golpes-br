@@ -1,0 +1,29 @@
+name: ✅ Site bloqueado por engano
+description: Um site legítimo está na lista. Pedidos de remoção têm prioridade.
+title: "[remover] "
+labels: ["remoção"]
+body:
+  - type: input
+    id: endereco
+    attributes:
+      label: Endereço do site
+      placeholder: meusite.com.br
+    validations:
+      required: true
+  - type: dropdown
+    id: relacao
+    attributes:
+      label: Qual a sua relação com o site?
+      options:
+        - Sou dono ou trabalho no site
+        - Sou cliente / visitante
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que o site é legítimo?
+      description: CNPJ, há quanto tempo existe, se mudou de dono, link para o site oficial da empresa...
+    validations:
+      required: true

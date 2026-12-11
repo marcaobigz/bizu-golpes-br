@@ -1,0 +1,14 @@
+{
+  "name": "bizu-golpes-br",
+  "private": true,
+  "description": "Lista brasileira contra golpes (formato uBlock Origin / EasyList).",
+  "license": "CC0-1.0",
+  "type": "module",
+  "scripts": {
+    "validar": "node scripts/validar.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,28 @@
+# Endereços "de prateleira": qualquer pessoa cria um subdomínio neles.
+# Golpistas usam muito (ex.: loja-falsa.vercel.app). Pode bloquear um
+# SUBDOMÍNIO específico, mas nunca o endereço inteiro da plataforma.
+# Um por linha. Linhas com # são comentários.
+
+# Terminações brasileiras (bloquear isso derrubaria metade da internet)
+com.br
+net.br
+org.br
+blog.br
+app.br
+# Hospedagens e criadores de sites
+vercel.app
+netlify.app
+github.io
+web.app
+firebaseapp.com
+pages.dev
+workers.dev
+onrender.com
+herokuapp.com
+wixsite.com
+blogspot.com
+weebly.com
+000webhostapp.com
+glitch.me
+replit.app
+sites.google.com

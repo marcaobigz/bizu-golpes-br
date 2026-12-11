@@ -1,0 +1,68 @@
+name: 🚨 Denunciar site de golpe
+description: Um site falso de Pix, boleto, banco, loja, entrega ou governo.
+title: "[golpe] "
+labels: ["denúncia"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! ⚠️ **Não entre no site para testar** e não publique nada com seu nome, CPF, telefone ou dados de cartão.
+        Se você já caiu no golpe, fale **agora** com o seu banco e registre um boletim de ocorrência.
+  - type: input
+    id: endereco
+    attributes:
+      label: Endereço do site
+      description: "Troque os pontos por [.] para ninguém clicar sem querer. Ex.: pix-falso[.]com[.]br"
+      placeholder: site-falso[.]com[.]br
+    validations:
+      required: true
+  - type: dropdown
+    id: categoria
+    attributes:
+      label: Tipo de golpe
+      options:
+        - Pix falso
+        - Boleto falso ou adulterado
+        - Banco ou carteira digital falsa
+        - Loja falsa (não entrega)
+        - Entrega / "taxa dos Correios"
+        - Órgão do governo falso (CPF, multa, benefício)
+        - Investimento ou renda fácil
+        - Vaga de emprego falsa
+        - Outro
+    validations:
+      required: true
+  - type: dropdown
+    id: canal
+    attributes:
+      label: Onde você recebeu o link?
+      options:
+        - SMS
+        - WhatsApp ou Telegram
+        - E-mail
+        - Anúncio em rede social
+        - Resultado de busca (Google, Bing...)
+        - Outro
+  - type: textarea
+    id: como
+    attributes:
+      label: Como é o golpe?
+      description: O que o site finge ser e o que ele pede (Pix, dados do cartão, senha...).
+    validations:
+      required: true
+  - type: textarea
+    id: prova
+    attributes:
+      label: Prova
+      description: Link de alerta oficial, reportagem ou análise do urlscan.io, ou um print (sem dados pessoais). Pode arrastar a imagem para cá.
+    validations:
+      required: true
+  - type: checkboxes
+    id: cuidados
+    attributes:
+      label: Confirme
+      options:
+        - label: Não publiquei dados pessoais (meus ou de outras pessoas).
+          required: true
+        - label: O site finge ser outra coisa ou engana de propósito; não é só uma loja ruim ou uma compra que deu problema.
+          required: true

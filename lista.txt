@@ -1,0 +1,21 @@
+! Title: Bizu Golpes BR
+! Description: Sites falsos que aplicam golpes em brasileiros: Pix, boletos, bancos, lojas, entregas e órgãos do governo.
+! Homepage: https://github.com/marcaobigz/bizu-golpes-br
+! License: CC0-1.0 (domínio público)
+! Expires: 1 day
+!
+! Como ler este arquivo:
+! - Linhas que começam com "!" são comentários.
+! - Cada site tem, logo acima, um comentário com a categoria, a fonte e a data:
+!   ! [categoria] fonte: https://link-da-prova | AAAA-MM-DD
+! - A regra "||dominio.com.br^" bloqueia o site e todos os subdomínios dele.
+! - Regras completas: CONTRIBUTING.md
+!
+! ---------------------------------------------------------------------------
+! Teste: NÃO é golpe. ".invalid" é reservado (RFC 2606) e nunca existe na
+! internet. Digite golpe-teste.invalid no navegador para ver o aviso.
+! [teste] fonte: https://www.rfc-editor.org/rfc/rfc2606 | 2026-12-11
+||golpe-teste.invalid^
+!
+! ---------------------------------------------------------------------------
+! Sites denunciados (em ordem de chegada, o mais novo embaixo)

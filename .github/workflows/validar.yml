@@ -1,0 +1,24 @@
+name: Validar lista
+
+# Roda só quando a lista ou o validador mudam. Leva poucos segundos.
+on:
+  pull_request:
+    paths: ['lista.txt', 'protegidos.txt', 'plataformas.txt', 'scripts/**', 'test/**', '.github/workflows/validar.yml']
+  push:
+    branches: [main]
+    paths: ['lista.txt', 'protegidos.txt', 'plataformas.txt', 'scripts/**', 'test/**', '.github/workflows/validar.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run validar
+      - run: npm test
