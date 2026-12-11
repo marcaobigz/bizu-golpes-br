@@ -1,0 +1,28 @@
+name: Triagem de denúncias
+
+# Quando alguém abre uma denúncia, o robô confere o endereço (sem abrir o
+# site), consulta a data de registro do domínio e comenta com as linhas
+# prontas para a lista. Leva poucos segundos por denúncia.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triagem:
+    if: startsWith(github.event.issue.title, '[golpe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # O texto da issue é lido do arquivo do evento pelo script, nunca
+      # colado no comando: assim ninguém consegue injetar comandos.
+      - run: node scripts/triagem.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

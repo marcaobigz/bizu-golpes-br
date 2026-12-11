@@ -54,9 +54,9 @@ body:
     id: prova
     attributes:
       label: Prova
-      description: Link de alerta oficial, reportagem ou análise do urlscan.io, ou um print (sem dados pessoais). Pode arrastar a imagem para cá.
+      description: Link de alerta oficial, reportagem ou análise do urlscan.io, ou um print (sem dados pessoais). Pode arrastar a imagem para cá. Sem prova tudo bem, mas aí outra pessoa precisa confirmar antes de o site entrar.
     validations:
-      required: true
+      required: false
   - type: checkboxes
     id: cuidados
     attributes:
