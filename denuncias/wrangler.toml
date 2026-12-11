@@ -1,0 +1,14 @@
+# Configuração do Cloudflare Worker que recebe denúncias anônimas.
+# Publicar: veja denuncias/README.md.
+name = "bizu-denuncias"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "marcaobigz/bizu-golpes-br"
+
+# No máximo 3 denúncias por minuto vindas da mesma conexão.
+[[ratelimits]]
+name = "LIMITADOR"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }

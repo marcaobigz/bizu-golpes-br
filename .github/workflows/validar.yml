@@ -3,10 +3,10 @@ name: Validar lista
 # Roda só quando a lista ou o validador mudam. Leva poucos segundos.
 on:
   pull_request:
-    paths: ['lista.txt', 'protegidos.txt', 'plataformas.txt', 'scripts/**', 'test/**', '.github/workflows/validar.yml']
+    paths: ['lista.txt', 'protegidos.txt', 'plataformas.txt', 'scripts/**', 'denuncias/**', 'test/**', '.github/workflows/validar.yml']
   push:
     branches: [main]
-    paths: ['lista.txt', 'protegidos.txt', 'plataformas.txt', 'scripts/**', 'test/**', '.github/workflows/validar.yml']
+    paths: ['lista.txt', 'protegidos.txt', 'plataformas.txt', 'scripts/**', 'denuncias/**', 'test/**', '.github/workflows/validar.yml']
 
 permissions:
   contents: read

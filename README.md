@@ -21,7 +21,7 @@ Para ver se está funcionando, abra `golpe-teste.invalid`. É um endereço de te
 ## Achou um golpe? Denuncie
 
 1. No Bizu, abra o site e clique em **Denunciar golpe** (no painel, seção Escudo). Ou abra uma issue com o modelo **[🚨 Denunciar site de golpe](../../issues/new/choose)**.
-2. Não precisa saber programar. Confira o endereço e conte onde recebeu (SMS, WhatsApp, anúncio...).
+2. Não precisa saber programar nem ter conta no GitHub. Confira o endereço e conte onde recebeu (SMS, WhatsApp, anúncio...).
 3. Um robô confere o endereço na hora e uma pessoa confere a prova. Confirmado, o site entra na lista.
 
 > ⚠️ **Não entre no site para "testar"** e nunca digite seus dados nele. Se você já caiu no golpe, fale **agora** com o seu banco e registre um boletim de ocorrência.

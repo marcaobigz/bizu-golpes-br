@@ -8,12 +8,12 @@ Obrigado por ajudar a proteger as pessoas! Há três jeitos de ajudar, do mais f
 
 ## Como uma denúncia vira bloqueio
 
-1. Alguém abre a issue "🚨 Denunciar site de golpe" (pelo GitHub ou pelo botão **Denunciar golpe** do Bizu).
+1. Alguém abre a issue "🚨 Denunciar site de golpe" pelo GitHub, ou denuncia pelo botão **Denunciar golpe** do Bizu, **sem precisar de conta** (a denúncia chega como issue com o rótulo `anônima`; veja [denuncias/](denuncias/README.md)).
 2. Em poucos segundos, o **robô de triagem** comenta: limpa o endereço, diz se ele já está na lista ou é protegido, mostra a data em que o domínio foi registrado (domínio com menos de 90 dias ganha o rótulo `domínio novo`) e já escreve as duas linhas prontas para a lista. Ele **nunca abre o site** denunciado.
 3. Uma pessoa confere a prova (ou outra pessoa confirma nos comentários).
 4. Com a prova ok, alguém abre o pull request com as linhas que o robô sugeriu. O validador confere e um mantenedor mescla.
 
-Rótulos do robô: `domínio novo`, `precisa de prova`, `já na lista`, `protegido`, `precisa de ajuste`.
+Rótulos do robô: `anônima`, `domínio novo`, `precisa de prova`, `já na lista`, `protegido`, `precisa de ajuste`.
 
 ## O que entra na lista
 
