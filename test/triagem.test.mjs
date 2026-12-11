@@ -59,3 +59,12 @@ test('protegido, já na lista, plataforma e endereço ruim', () => {
   assert.deepEqual(ruim.rotulos, ['precisa de ajuste']);
   assert.doesNotMatch(triar({ ...base, corpo: corpo('receita.gov.br', 'x') }).comentario, /lista\.txt/);
 });
+
+test('acha o servidor RDAP pela lista da IANA', async () => {
+  const { servidorRdap } = await import('../scripts/triagem.mjs');
+  const bootstrap = { services: [[['com', 'net'], ['https://rdap.verisign.com/com/v1/']], [['br'], ['http://rdap.registro.br', 'https://rdap.registro.br']]] };
+  assert.equal(servidorRdap(bootstrap, 'golpe.com'), 'https://rdap.verisign.com/com/v1/');
+  assert.equal(servidorRdap(bootstrap, 'loja.com.br'), 'https://rdap.registro.br/');
+  assert.equal(servidorRdap(bootstrap, 'x.invalid'), null);
+  assert.equal(servidorRdap({}, 'a.com'), null);
+});

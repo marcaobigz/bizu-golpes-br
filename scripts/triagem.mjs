@@ -38,6 +38,17 @@ export function dataDeRegistro(rdap) {
   return data && !Number.isNaN(data.getTime()) ? data : null;
 }
 
+/**
+ * Endereço do servidor RDAP de um domínio, pela lista da IANA
+ * (https://data.iana.org/rdap/dns.json). Ex.: "loja.com.br" -> "https://rdap.registro.br/".
+ */
+export function servidorRdap(bootstrap, dominio) {
+  const tld = dominio.split('.').at(-1);
+  const servico = (bootstrap?.services ?? []).find(([tlds]) => Array.isArray(tlds) && tlds.includes(tld));
+  const url = servico?.[1]?.find((u) => u.startsWith('https://')) ?? servico?.[1]?.[0];
+  return url ? (url.endsWith('/') ? url : url + '/') : null;
+}
+
 /** Os domínios que já estão na lista. */
 export function dominiosDaLista(texto) {
   return texto
@@ -108,14 +119,25 @@ export function triar({ corpo, issueUrl, hoje, lista, protegidos, plataformas, r
 
 // --- Rodando no GitHub Actions ----------------------------------------------
 
+/**
+ * Consulta a data de criação do domínio direto no servidor RDAP oficial da
+ * terminação (.com, .br...), achado na lista pública da IANA. Antes usávamos
+ * o rdap.org, que recusa pedidos vindos do GitHub Actions.
+ */
 async function consultarRegistro(dominio) {
+  const nome = dominioRegistrado(dominio);
   try {
-    const resposta = await fetch(`https://rdap.org/domain/${dominioRegistrado(dominio)}`, {
-      headers: { accept: 'application/rdap+json' },
+    const iana = await fetch('https://data.iana.org/rdap/dns.json', { signal: AbortSignal.timeout(15_000) });
+    const base = servidorRdap(await iana.json(), nome);
+    if (!base) return console.log(`RDAP: sem servidor para ${nome}`), null;
+    const resposta = await fetch(`${base}domain/${nome}`, {
+      headers: { accept: 'application/rdap+json', 'user-agent': 'bizu-golpes-br-triagem' },
       signal: AbortSignal.timeout(15_000),
     });
-    return resposta.ok ? dataDeRegistro(await resposta.json()) : null;
-  } catch {
+    if (!resposta.ok) return console.log(`RDAP ${base}: HTTP ${resposta.status}`), null;
+    return dataDeRegistro(await resposta.json());
+  } catch (erro) {
+    console.log('RDAP:', String(erro));
     return null;
   }
 }
