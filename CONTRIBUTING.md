@@ -10,7 +10,7 @@ Obrigado por ajudar a proteger as pessoas! Há três jeitos de ajudar, do mais f
 
 1. Alguém abre a issue "🚨 Denunciar site de golpe" pelo GitHub, ou denuncia pelo botão **Denunciar golpe** do Bizu, **sem precisar de conta** (a denúncia chega como issue com o rótulo `anônima`; veja [denuncias/](denuncias/README.md)).
 2. Em poucos segundos, o **robô de triagem** comenta: limpa o endereço, diz se ele já está na lista ou é protegido, mostra a data em que o domínio foi registrado (domínio com menos de 90 dias ganha o rótulo `domínio novo`) e já escreve as duas linhas prontas para a lista. Ele **nunca abre o site** denunciado.
-3. No mesmo comentário, o **Sentinela** dá uma segunda opinião: uma IA (Gemini, plano gratuito) olha as pistas (idade do domínio, se o nome imita uma marca, o que a página pede: senha, cartão, CPF, Pix) e diz se parece golpe, com a confiança e os motivos. É **só uma recomendação**: ela pode errar e nunca põe um site na lista sozinha.
+3. No mesmo comentário, o **Sentinela** dá uma segunda opinião: uma IA (Gemini ou, se ele estiver ocupado, GitHub Models; os dois grátis) olha as pistas (idade do domínio, se o nome imita uma marca, o que a página pede: senha, cartão, CPF, Pix) e diz se parece golpe, com a confiança e os motivos. É **só uma recomendação**: ela pode errar e nunca põe um site na lista sozinha.
 4. Uma pessoa confere a prova (ou outra pessoa confirma nos comentários).
 5. Com a prova ok, alguém abre o pull request com as linhas que o robô sugeriu. O validador confere e um mantenedor mescla.
 

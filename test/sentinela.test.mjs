@@ -129,3 +129,31 @@ test('Gemini com chave errada (400/403) não fica tentando', async () => {
     globalThis.fetch = original;
   }
 });
+
+test('Gemini fora do ar: o GitHub Models responde no lugar', async () => {
+  const { sentinela, ESPERAS } = await import('../scripts/sentinela.mjs');
+  ESPERAS.splice(0, ESPERAS.length); // sem esperar no teste
+  const original = globalThis.fetch;
+  const pedidos = [];
+  globalThis.fetch = async (url, opcoes = {}) => {
+    pedidos.push({ url: String(url), opcoes });
+    if (String(url).includes('generativelanguage')) return new Response('{}', { status: 503 });
+    if (String(url).includes('models.github.ai')) {
+      return Response.json({ choices: [{ message: { content: '```json\n{"veredito":"suspeito","confianca":60,"motivos":["Domínio novo"]}\n```' } }] });
+    }
+    return new Response('<title>Loja</title>');
+  };
+  try {
+    const r = await sentinela({ dominio: 'loja-x.com', registro: null, hoje: new Date(), tipo: 'Outro', canal: 'SMS', relato: '', protegidos: [], chave: 'k', tokenGitHub: 'gh' });
+    assert.equal(r.rotulo, 'sentinela: suspeito');
+    assert.match(r.texto, /openai\/gpt-4\.1-mini/);
+    const gh = pedidos.find((p) => p.url.includes('models.github.ai'));
+    assert.equal(gh.opcoes.headers.authorization, 'Bearer gh');
+    // Sem chave do Gemini, vai direto para o GitHub Models.
+    pedidos.length = 0;
+    await sentinela({ dominio: 'loja-x.com', registro: null, hoje: new Date(), protegidos: [], chave: '', tokenGitHub: 'gh' });
+    assert.ok(!pedidos.some((p) => p.url.includes('generativelanguage')));
+  } finally {
+    globalThis.fetch = original;
+  }
+});

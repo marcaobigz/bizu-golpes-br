@@ -182,7 +182,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   // Sentinela: só para denúncias que ainda precisam de decisão.
   const decidido = ['protegido', 'já na lista', 'precisa de ajuste'].some((r) => resultado.rotulos.includes(r));
-  if (dominio && !decidido && process.env.GEMINI_API_KEY) {
+  if (dominio && !decidido) {
     const parecer = await sentinela({
       dominio,
       registro,
@@ -193,6 +193,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       protegidos,
       chave: process.env.GEMINI_API_KEY,
       modelo: process.env.GEMINI_MODEL || undefined,
+      tokenGitHub: process.env.GITHUB_TOKEN,
+      modeloGitHub: process.env.GITHUB_MODELS_MODEL,
     });
     resultado.comentario += '\n\n---\n\n' + parecer.texto;
     if (parecer.rotulo) resultado.rotulos.push(parecer.rotulo);
